@@ -1,0 +1,16 @@
+{
+  "name": "paypalusd-minter-contracts",
+  "version": "1.0.0",
+  "description": "Smart contracts for PayPal USD minting based on BTC collateral",
+  "scripts": {
+    "compile": "hardhat compile",
+    "deploy:testnet": "hardhat run scripts/deploy-paypalusd.js --network rootstock_testnet",
+    "deploy:local": "hardhat run scripts/deploy-paypalusd.js --network localhost",
+    "test": "hardhat test"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^3.0.0",
+    "hardhat": "^2.17.0",
+    "dotenv": "^16.0.0"
+  }
+}
