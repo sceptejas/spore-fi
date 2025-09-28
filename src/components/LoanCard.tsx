@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,9 +8,10 @@ import { useContract } from "@/hooks/useContract";
 import { Banknote, TrendingUp, AlertTriangle, Calculator } from "lucide-react";
 
 export const LoanCard = () => {
-  const { stakeInfo, createLoan, isConnected, contractStats } = useContract();
+  const { stakeInfo, createLoan, isConnected, contractStats, getMaxLoanAmount } = useContract();
   const [loanAmount, setLoanAmount] = useState('');
   const [isCreating, setIsCreating] = useState(false);
+  const [maxLoanValue, setMaxLoanValue] = useState(0);
 
   const handleCreateLoan = async () => {
     if (!loanAmount || parseFloat(loanAmount) <= 0) return;
@@ -19,21 +20,35 @@ export const LoanCard = () => {
     try {
       await createLoan(loanAmount);
       setLoanAmount('');
+      // Refresh max loan amount after creating loan
+      await loadMaxLoanAmount();
     } finally {
       setIsCreating(false);
     }
   };
 
+  // Load maximum loan amount from contract
+  const loadMaxLoanAmount = async () => {
+    if (isConnected) {
+      const maxAmount = await getMaxLoanAmount();
+      setMaxLoanValue(parseFloat(maxAmount));
+    }
+  };
+
+  // Load max loan amount when component mounts or stake info changes
+  useEffect(() => {
+    loadMaxLoanAmount();
+  }, [isConnected, stakeInfo.amount, stakeInfo.active]);
+
   // Use staked amount as collateral
   const stakedCollateral = parseFloat(stakeInfo.amount || "0");
   const btcPrice = contractStats.btcPrice || 65000;
   
-  // Generate random percentage for display (70-80%)
-  const displayPercentage = Math.floor(Math.random() * 11) + 70;
+  // Display average percentage (75%) for UI purposes
+  const displayPercentage = 75; // Average of 70-80%
   
-  // Calculate max loan based on staked collateral
+  // Calculate estimated collateral value for display
   const collateralValueUSD = stakedCollateral * btcPrice;
-  const maxLoanValue = (collateralValueUSD * displayPercentage) / 100;
 
   if (!isConnected) {
     return (
@@ -113,13 +128,12 @@ export const LoanCard = () => {
                   variant="outline"
                   size="sm"
                   onClick={() => setLoanAmount(maxLoanValue.toString())}
-                  disabled={maxLoanValue <= 0}
                 >
                   MAX
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">
-                Max loan: ${maxLoanValue.toFixed(2)} PYUSD ({displayPercentage}% of collateral)
+                Max loan: {maxLoanValue.toFixed(2)} PYUSD (75% of collateral value, {collateralValueUSD.toFixed(2)} USD)
               </p>
             </div>
 
@@ -133,7 +147,7 @@ export const LoanCard = () => {
                 <div className="space-y-1 text-sm">
                   <div className="flex justify-between">
                     <span>You will receive:</span>
-                    <span className="font-medium text-green-400">${loanAmount} PYUSD</span>
+                    <span className="font-medium text-green-400">{loanAmount} PYUSD</span>
                   </div>
                   <div className="flex justify-between">
                     <span>Collateral used:</span>
@@ -141,7 +155,7 @@ export const LoanCard = () => {
                   </div>
                   <div className="flex justify-between">
                     <span>Loan-to-value:</span>
-                    <span className="font-medium text-blue-400">{displayPercentage}%</span>
+                    <span className="font-medium text-blue-400">75%</span>
                   </div>
                 </div>
                 
